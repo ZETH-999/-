@@ -53,6 +53,8 @@ export default function Room({ id, go }) {
   const mgr = useRef(null);
   const [remote, setRemote] = useState(null);
   const [localStream, setLocalStream] = useState(null);
+  const [conn, setConn] = useState('new');
+  const [relay, setRelay] = useState(null);
   const offsets = useRef([0]);
   const serverNow = useCallback(() => Date.now() + Math.max(...offsets.current), []);
   const act = useCallback((a) => tr.current?.send(a), []);
@@ -62,7 +64,7 @@ export default function Room({ id, go }) {
     let dead = false;
     mgr.current = new ShareManager({
       send: (a) => tr.current?.send(a),
-      onRemote: setRemote, onLocal: setLocalStream,
+      onRemote: setRemote, onLocal: setLocalStream, onState: setConn, onInfo: (i) => setRelay(i.relay),
       onEnded: () => tr.current?.send({ type: 'share-stop' }),
     });
     const onFx = (fx) => {
@@ -172,7 +174,7 @@ export default function Room({ id, go }) {
       <div className="room-grid">
         <section className="room-main">
           {room.share ? (
-            <ScreenStage share={room.share} isMine={room.share.uid === cid} stream={room.share.uid === cid ? localStream : remote} t={t}
+            <ScreenStage share={room.share} isMine={room.share.uid === cid} stream={room.share.uid === cid ? localStream : remote} conn={conn} relay={relay} t={t}
               canStop={room.share.uid === cid || isHost}
               onStop={() => { if (room.share.uid === cid) mgr.current?.stopCapture(); act({ type: 'share-stop' }); }}
               onRetry={() => mgr.current?.watch(room.share.uid, true)}>

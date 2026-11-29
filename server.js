@@ -168,6 +168,13 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   try {
+    if (p === '/api/ice') {
+      // Set TURN_URLS (comma separated), TURN_USERNAME and TURN_CREDENTIAL on the host to enable the relay.
+      const iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
+      const urls = (process.env.TURN_URLS || '').split(',').map((u) => u.trim()).filter(Boolean);
+      if (urls.length) iceServers.push({ urls, username: process.env.TURN_USERNAME || '', credential: process.env.TURN_CREDENTIAL || '' });
+      return send(res, 200, { iceServers, relay: urls.length > 0 });
+    }
     if (p === '/api/health') return send(res, 200, { ok: true, rooms: rooms.size });
 
     if (p === '/api/rooms' && req.method === 'POST') {

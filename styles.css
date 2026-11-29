@@ -314,3 +314,5 @@ html[dir='rtl'] .msg p { border-radius: 14px 4px 14px 14px; }
 @media (hover: none) { .card:hover { transform: none; } .emoji:hover { transform: none; } }
 .media, .shield, .floaters { contain: strict; }
 .msgs, .queue, .people { overscroll-behavior: contain; }
+
+.retry .hint { color: var(--gold); font-size: 13px; max-width: 30em; } .retry small { font-size: 12px; opacity: .7; }
