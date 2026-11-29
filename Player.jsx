@@ -71,7 +71,7 @@ const fmt = (s) => {
 };
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
-export default function Player({ room, item, serverNow, canControl, act, children }) {
+export default function Player({ room, item, serverNow, canControl, act, duck, children }) {
   const { t } = useLang();
   const r = t.room;
   const stageRef = useRef(null);
@@ -138,6 +138,7 @@ export default function Player({ room, item, serverNow, canControl, act, childre
   }, [item?.id]);
 
   useEffect(() => { tick(); }, [room.rev, ready, tick]);
+  useEffect(() => { ad.current?.vol(duck ? vol * 0.3 : vol); }, [duck, vol, ready]); // lower the video while people talk
   useEffect(() => { const id = setInterval(tick, 500); return () => clearInterval(id); }, [tick]);
 
   const toggle = () => {

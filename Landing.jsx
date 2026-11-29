@@ -70,7 +70,7 @@ export default function Landing({ go }) {
           <img src="/icons/mark.png" alt="" width="34" height="34" /><span>{t.brand}</span>
         </a>
         <nav className={menu ? 'open' : ''} aria-label="Main">
-          {[['features', t.nav.features], ['how', t.nav.how], ['compare', t.nav.compare], ['faq', t.nav.faq]].map(([id, l]) => (
+          {[['how', t.nav.how], ['faq', t.nav.faq]].map(([id, l]) => (
             <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); jump(id); }}>{l}</a>
           ))}
         </nav>
@@ -158,28 +158,6 @@ export default function Landing({ go }) {
           </Reveal>
         </section>
 
-        {/* ---------- features ---------- */}
-        <section className="block" id="features">
-          <Reveal><h2>{t.features.title}</h2><p className="sub">{t.features.sub}</p></Reveal>
-          <div className="grid3 dense">
-            {t.features.items.map((f, i) => { const Ic = featureIcons[i]; return (
-              <Reveal key={f.h} delay={(i % 3) * 90} className="card"><span className="ic"><Ic size={22} /></span><h3>{f.h}</h3><p>{f.p}</p></Reveal>
-            ); })}
-          </div>
-        </section>
-
-        {/* ---------- compare ---------- */}
-        <section className="block" id="compare">
-          <Reveal><h2>{t.compare.title}</h2><p className="sub">{t.compare.sub}</p></Reveal>
-          <Reveal className="table-wrap">
-            <table>
-              <thead><tr>{t.compare.cols.map((c, i) => <th key={c} className={i === 1 ? 'us' : ''}>{c}</th>)}</tr></thead>
-              <tbody>{t.compare.rows.map((row) => <tr key={row[0]}>{row.map((c, i) => <td key={i} className={i === 1 ? 'us' : ''}>{c}</td>)}</tr>)}</tbody>
-            </table>
-          </Reveal>
-          <Reveal className="limits"><h3>{t.limits.title}</h3><p>{t.limits.p}</p></Reveal>
-        </section>
-
         {/* ---------- faq ---------- */}
         <section className="block narrow" id="faq">
           <Reveal><h2>{t.faq.title}</h2></Reveal>
@@ -207,6 +185,7 @@ export default function Landing({ go }) {
         <img src="/icons/logo-full.png" alt={t.brand} width="120" />
         <p>{t.footer.made}</p>
         <small>© {new Date().getFullYear()} {t.footer.rights}</small>
+        <p className="made-by-ahmed">صنع بكل حب من قبل احمد</p>
       </footer>
     </div>
   );

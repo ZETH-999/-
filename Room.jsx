@@ -5,6 +5,7 @@ import { Icon } from './icons.jsx';
 import { store, useLang } from './i18n.jsx';
 import Player from './Player.jsx';
 import ScreenStage from './ScreenStage.jsx';
+import { useVoice, VoiceDock, SidebarCall } from './VoiceDock.jsx';
 import { ShareManager, canShare } from './screenshare.js';
 
 const EMOJIS = ['🔥', '😂', '❤️', '👏', '😮', '😢', '🍿', '👍'];
@@ -51,6 +52,7 @@ export default function Room({ id, go }) {
   const [floaters, setFloaters] = useState([]);
   const tr = useRef(null);
   const mgr = useRef(null);
+  const voiceHandle = useRef(null);
   const [remote, setRemote] = useState(null);
   const [localStream, setLocalStream] = useState(null);
   const [conn, setConn] = useState('new');
@@ -68,7 +70,7 @@ export default function Room({ id, go }) {
       onEnded: () => tr.current?.send({ type: 'share-stop' }),
     });
     const onFx = (fx) => {
-      if (fx.type === 'signal') { mgr.current?.handle(fx); return; }
+      if (fx.type === 'signal') { if (fx.data?.ch === 'voice') voiceHandle.current?.(fx); else mgr.current?.handle(fx); return; }
       if (fx.type !== 'react') return;
       const f = { id: Math.random(), emoji: fx.emoji, name: fx.name, x: 8 + Math.random() * 78 };
       setFloaters((l) => [...l.slice(-30), f]);
@@ -109,6 +111,8 @@ export default function Room({ id, go }) {
   const startShare = async () => {
     try { await mgr.current.startCapture(); tr.current?.send({ type: 'share-start' }); } catch { /* cancelled by the user */ }
   };
+  const voice = useVoice({ room, cid, send: act, entered });
+  voiceHandle.current = voice.handle;
 
   // ---------- gate: pick a name first (also gives the browser the click it needs to play sound) ----------
   if (!entered) {
@@ -123,12 +127,21 @@ export default function Room({ id, go }) {
           <button className="btn primary lg" type="submit">{t.join.btn} <Icon.arrow className="flip" /></button>
           <span className="code-chip">{r.code} · {id.toUpperCase()}</span>
           <button type="button" className="lang-btn plain" onClick={toggleLang}><Icon.globe size={16} /> {lang === 'en' ? 'عربي' : 'EN'}</button>
+          <p className="made-by-ahmed">صنع بكل حب من قبل احمد</p>
         </form>
       </div>
     );
   }
   if (status === 'full') {
-    return <div className="gate"><div className="gate-card"><h1>{t.join.full}</h1><button className="btn primary" onClick={() => go('/')}>{t.brand}</button></div></div>;
+    return (
+      <div className="gate">
+        <div className="gate-card">
+          <h1>{t.join.full}</h1>
+          <button className="btn primary" onClick={() => go('/')}>{t.brand}</button>
+          <p className="made-by-ahmed">صنع بكل حب من قبل احمد</p>
+        </div>
+      </div>
+    );
   }
   if (!room) return <div className="gate"><span className="spinner big" /></div>;
 
@@ -174,7 +187,7 @@ export default function Room({ id, go }) {
       <div className="room-grid">
         <section className="room-main">
           {room.share ? (
-            <ScreenStage share={room.share} isMine={room.share.uid === cid} stream={room.share.uid === cid ? localStream : remote} conn={conn} relay={relay} t={t}
+            <ScreenStage share={room.share} isMine={room.share.uid === cid} stream={room.share.uid === cid ? localStream : remote} conn={conn} relay={relay} duck={voice.duck} t={t}
               canStop={room.share.uid === cid || isHost}
               onStop={() => { if (room.share.uid === cid) mgr.current?.stopCapture(); act({ type: 'share-stop' }); }}
               onRetry={() => mgr.current?.watch(room.share.uid, true)}>
@@ -183,13 +196,14 @@ export default function Room({ id, go }) {
               </div>
             </ScreenStage>
           ) : (
-            <Player room={room} item={item} serverNow={serverNow} canControl={canControl} act={act}>
+            <Player room={room} item={item} serverNow={serverNow} canControl={canControl} act={act} duck={voice.duck}>
               <div className="floaters" aria-hidden="true">
               {floaters.map((f) => <span key={f.id} className="floater" style={{ insetInlineStart: `${f.x}%` }}>{f.emoji}<small>{f.name}</small></span>)}
             </div>
             </Player>
           )}
           {!canControl && <p className="readonly"><Icon.lock size={14} /> {r.readonly}</p>}
+          <VoiceDock v={voice} room={room} cid={cid} t={t} />
           <NowPlaying item={item} t={t} />
           <div className="react-row" role="group" aria-label={r.react}>
             {EMOJIS.map((e) => <button key={e} className="emoji" onClick={() => act({ type: 'react', emoji: e })}>{e}</button>)}
@@ -201,6 +215,7 @@ export default function Room({ id, go }) {
         </section>
 
         <aside className="room-side">
+          <SidebarCall v={voice} room={room} cid={cid} t={t} />
           <div className="tabs" role="tablist">
             {[['chat', Icon.chat, r.chat, unread], ['queue', Icon.list, r.queue, room.queue.length], ['people', Icon.users, r.people, users.length]].map(([k, Ic, label, n]) => (
               <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
@@ -215,6 +230,7 @@ export default function Room({ id, go }) {
           </div>
         </aside>
       </div>
+      <p className="made-by-ahmed standalone">صنع بكل حب من قبل احمد</p>
     </div>
   );
 }

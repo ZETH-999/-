@@ -137,7 +137,9 @@ async function serveStatic(req, res, pathname) {
     const headers = {
       'Content-Type': MIME[ext] || 'application/octet-stream',
       // Code is revalidated (cheap 304) so a new deploy shows up at once; images are cached for a week.
-      'Cache-Control': ['.html', '.js', '.css', '.webmanifest'].includes(ext) ? 'no-cache' : 'public, max-age=604800',
+      'Cache-Control': /[\\/]assets[\\/].+-[a-zA-Z0-9_-]{8,}\.js$/.test(full)
+        ? 'public, max-age=31536000, immutable'
+        : ['.html', '.js', '.css', '.webmanifest'].includes(ext) ? 'no-cache' : 'public, max-age=604800',
       ETag: f.etag, Vary: 'Accept-Encoding',
       'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Accept-Ranges': 'bytes',
@@ -170,7 +172,11 @@ const server = http.createServer(async (req, res) => {
   try {
     if (p === '/api/ice') {
       // Set TURN_URLS (comma separated), TURN_USERNAME and TURN_CREDENTIAL on the host to enable the relay.
-      const iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
+      const iceServers = [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+      ];
       const urls = (process.env.TURN_URLS || '').split(',').map((u) => u.trim()).filter(Boolean);
       if (urls.length) iceServers.push({ urls, username: process.env.TURN_USERNAME || '', credential: process.env.TURN_CREDENTIAL || '' });
       return send(res, 200, { iceServers, relay: urls.length > 0 });

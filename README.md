@@ -24,6 +24,9 @@ Netlify cannot run this server (it needs a long-lived connection). Deploy the fo
 ## Screen sharing
 Anyone can press **Share screen** in a room (desktop browsers). The sharer's browser sends the screen straight to each viewer (WebRTC); the server only relays the connection setup. `src/screenshare.js` has the logic, `src/ScreenStage.jsx` the viewer screen. For viewers on strict networks, add a TURN server via `window.WAQT_ICE` (see the top of `screenshare.js`).
 
+## Voice chat
+Press **Join voice** in a room (up to 8 people). Audio goes directly between browsers (WebRTC), with echo cancellation, noise suppression and auto gain. You get speaking indicators, mute (visible to everyone), per-person volume, microphone choice with a level meter, push-to-talk (hold V) and "lower the video while people talk". Code: `src/voice.js` (engine) and `src/VoiceDock.jsx` (screen). Needs HTTPS (Render provides it) and, like screen sharing, a TURN relay on some networks.
+
 ## TURN relay (when screen sharing does not reach some viewers)
 Direct connections fail on many mobile/home networks. Add a TURN server by setting these environment variables on your host (Render: Environment tab):
 `TURN_URLS` (comma separated, e.g. `turn:global.relay.metered.ca:80,turns:global.relay.metered.ca:443?transport=tcp`), `TURN_USERNAME`, `TURN_CREDENTIAL`.

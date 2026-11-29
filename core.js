@@ -1,7 +1,7 @@
 // Shared room logic. Runs on the server (real rooms) and in the browser (demo mode).
 // Everything here is deterministic: the same action + the same timestamp gives the same state.
 
-export const LIMITS = { name: 24, chat: 300, url: 600, queue: 100, history: 100, users: 50 };
+export const LIMITS = { name: 24, chat: 300, url: 600, queue: 100, history: 100, users: 50, voice: 8 };
 const COLORS = ['#3ddc97', '#e8c36a', '#7cc4ff', '#ff8fa3', '#b69cff', '#ffa86b', '#6ee7d8', '#c7e86a'];
 
 export const colorFor = (id) => {
@@ -43,7 +43,7 @@ export function createRoom(id, now) {
     hostId: null, locked: false,
     queue: [], index: -1,
     playing: false, pos: 0, at: now, rate: 1,
-    users: {}, chat: [], share: null, // share = { uid, name } while someone shares their screen
+    users: {}, chat: [], voice: {}, share: null, // voice = { [uid]: { at, muted } } · share = { uid, name } while someone shares their screen
   };
 }
 
@@ -90,6 +90,7 @@ export function apply(s, a, ctx) {
       pushChat(s, { id: uid_(), sys: 'leave', name: me.name, at: now });
       delete s.users[uid];
       if (s.share?.uid === uid) s.share = null;
+      delete s.voice[uid];
       if (s.hostId === uid) {
         const next = Object.entries(s.users).sort((x, y) => x[1].joinedAt - y[1].joinedAt)[0];
         s.hostId = next ? next[0] : null;
@@ -185,6 +186,18 @@ export function apply(s, a, ctx) {
     case 'share-stop':
       if (!s.share || (s.share.uid !== uid && s.hostId !== uid)) return null;
       s.share = null;
+      return {};
+    case 'voice-join':
+      if (!s.voice[uid] && Object.keys(s.voice).length >= LIMITS.voice) return null;
+      s.voice[uid] = { at: now, muted: false };
+      return {};
+    case 'voice-leave':
+      if (!s.voice[uid]) return null;
+      delete s.voice[uid];
+      return {};
+    case 'voice-mute':
+      if (!s.voice[uid]) return null;
+      s.voice[uid].muted = !!a.value;
       return {};
     case 'lock':
       if (s.hostId !== uid) return null;

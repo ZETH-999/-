@@ -95,6 +95,11 @@ const D = {
       share: 'Share screen', stopShare: 'Stop sharing', sharing: 'is sharing their screen', yourShare: 'You are sharing your screen',
       connecting: 'Connecting to the screen…', shareFail: 'Could not connect to the shared screen.', retry: 'Try again', connState: 'Connection', shareFailRelay: 'Your network blocks direct connections. The site owner needs to enable the relay server (TURN) — see the README.',
       shareHint: 'Tip: share a Chrome tab and tick “Share tab audio” to include sound.',
+      voice: 'Voice chat', joinVoice: 'Join voice', leaveVoice: 'Leave voice', voiceFull: 'Voice is full', voiceSettings: 'Voice settings',
+      callTitle: 'Voice Call', callLive: 'Active Call', inCall: 'in call', joinCall: 'Join Call', endCall: 'Leave', callHint: 'Talk with voice while watching and chatting',
+      headphones: 'Talk with friends while you watch. Use headphones to avoid echo.', pttOn: 'Push to talk is on: hold V to speak.',
+      micDenied: 'Microphone is blocked. Allow it from the lock icon next to the address bar, then try again.', noMic: 'No microphone was found.', micError: 'Could not start the microphone.',
+      mic: 'Microphone', defaultMic: 'Default microphone', micTest: 'Microphone level', ptt: 'Push to talk (hold V)', duck: 'Lower the video while people talk', volume: 'Volume',
     },
   },
   ar: {
@@ -190,6 +195,11 @@ const D = {
       share: 'شارك الشاشة', stopShare: 'إيقاف المشاركة', sharing: 'يشارك شاشته', yourShare: 'أنت تشارك شاشتك',
       connecting: 'جارٍ الاتصال بالشاشة…', shareFail: 'تعذّر الاتصال بالشاشة المشتركة.', retry: 'حاول مجدداً', connState: 'حالة الاتصال', shareFailRelay: 'شبكتك تمنع الاتصال المباشر. يحتاج صاحب الموقع إلى تفعيل الخادم الوسيط (TURN) — راجع ملف README.',
       shareHint: 'نصيحة: شارك تبويب Chrome وفعّل «مشاركة صوت التبويب» ليصل الصوت.',
+      voice: 'الدردشة الصوتية', joinVoice: 'انضم للصوت', leaveVoice: 'غادر الصوت', voiceFull: 'الصوت ممتلئ', voiceSettings: 'إعدادات الصوت',
+      callTitle: 'مكالمة صوتية', callLive: 'مكالمة جارية', inCall: 'في المكالمة', joinCall: 'انضمام للمكالمة', endCall: 'مغادرة', callHint: 'تحدث بالصوت مع أصدقائك أثناء المشاهدة والدردشة',
+      headphones: 'تحدّث مع أصدقائك أثناء المشاهدة. استخدم سماعات الرأس لتجنّب الصدى.', pttOn: 'الضغط للتحدث مفعّل: اضغط مطولاً على V لتتكلم.',
+      micDenied: 'الميكروفون محظور. اسمح به من أيقونة القفل بجانب شريط العنوان ثم حاول مجدداً.', noMic: 'لم يتم العثور على ميكروفون.', micError: 'تعذّر تشغيل الميكروفون.',
+      mic: 'الميكروفون', defaultMic: 'الميكروفون الافتراضي', micTest: 'مستوى الميكروفون', ptt: 'الضغط للتحدث (اضغط مطولاً على V)', duck: 'اخفض صوت الفيديو أثناء الكلام', volume: 'مستوى الصوت',
     },
   },
 };
