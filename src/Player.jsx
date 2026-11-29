@@ -21,6 +21,7 @@ function mediaAdapter(host, item, cb) {
   el.addEventListener('error', cb.error);
   host.appendChild(el);
   return Promise.resolve({
+    fine: true, // supports small playback-rate nudges for smooth catch-up
     play: () => el.play().catch((e) => { if (e.name === 'NotAllowedError') cb.blocked(); }),
     pause: () => el.pause(),
     seek: (t) => { el.currentTime = t; },
@@ -99,17 +100,21 @@ export default function Player({ room, item, serverNow, canControl, act, childre
     const { room: s, serverNow: now } = live.current;
     if (!a || !s) return;
     const tt = a.time(), d = a.dur();
-    setTime(tt); setDur(d); setBuffering(a.buffering());
-    if (lastRate.current !== s.rate) { a.rate(s.rate); lastRate.current = s.rate; }
+    setTime((o) => (Math.abs(o - tt) < 0.2 ? o : tt)); setDur(d); setBuffering(a.buffering());
     const sinceSeek = Date.now() - lastSeek.current;
+    let target = s.rate;
     if (s.playing) {
       const want = d ? Math.min(currentPos(s, now()), d) : currentPos(s, now());
+      // Small drift: speed up / slow down a little (invisible) instead of jumping.
+      const drift = tt - want;
+      if (a.fine && !a.buffering() && Math.abs(drift) > 0.12 && Math.abs(drift) < 1.2) target = s.rate * (drift > 0 ? 0.95 : 1.05);
       if (!a.isPlaying() && !a.buffering() && !blockedRef.current) a.play();
       if (sinceSeek > 1500 && Math.abs(tt - want) > (a.buffering() ? 3 : 1.2)) { a.seek(want); lastSeek.current = Date.now(); }
     } else {
       if (a.isPlaying()) a.pause();
       if (sinceSeek > 800 && Math.abs(tt - s.pos) > 0.4) { a.seek(s.pos); lastSeek.current = Date.now(); }
     }
+    if (lastRate.current !== target) { a.rate(target); lastRate.current = target; }
   }, []);
 
   // Build the right player whenever the current item changes.

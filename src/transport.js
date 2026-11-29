@@ -66,6 +66,7 @@ function demoTransport(roomId, cid, name, { onState, onFx, onStatus }) {
     if (data.t === 'hello' && ready) ch.postMessage({ t: 'state', room, to: data.cid });
     else if (data.t === 'state' && data.to === cid && !ready) { room = data.room; }
     else if (data.t === 'act' && ready) run(data.a, data.cid, data.now, false);
+    else if (data.t === 'signal' && data.to === cid) onFx({ type: 'signal', from: data.from, to: data.to, data: data.data });
   };
 
   ch.postMessage({ t: 'hello', cid });
@@ -73,7 +74,11 @@ function demoTransport(roomId, cid, name, { onState, onFx, onStatus }) {
 
   return {
     mode: 'demo',
-    send: (a) => { if (ready) run(a, cid, Date.now(), true); },
+    send: (a) => {
+      if (!ready) return;
+      if (a.type === 'signal') ch.postMessage({ t: 'signal', from: cid, to: a.to, data: a.data });
+      else run(a, cid, Date.now(), true);
+    },
     close: () => ch.close(),
     leave: () => { if (ready) ch.postMessage({ t: 'act', cid, a: { type: 'leave' }, now: Date.now() }); },
   };

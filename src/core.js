@@ -43,7 +43,7 @@ export function createRoom(id, now) {
     hostId: null, locked: false,
     queue: [], index: -1,
     playing: false, pos: 0, at: now, rate: 1,
-    users: {}, chat: [],
+    users: {}, chat: [], share: null, // share = { uid, name } while someone shares their screen
   };
 }
 
@@ -89,6 +89,7 @@ export function apply(s, a, ctx) {
     case 'leave': {
       pushChat(s, { id: uid_(), sys: 'leave', name: me.name, at: now });
       delete s.users[uid];
+      if (s.share?.uid === uid) s.share = null;
       if (s.hostId === uid) {
         const next = Object.entries(s.users).sort((x, y) => x[1].joinedAt - y[1].joinedAt)[0];
         s.hostId = next ? next[0] : null;
@@ -177,6 +178,14 @@ export function apply(s, a, ctx) {
       const emoji = ['🔥', '😂', '❤️', '👏', '😮', '😢', '🍿', '👍'].includes(a.emoji) ? a.emoji : null;
       return emoji ? { fx: { type: 'react', emoji, uid, name: me.name }, quiet: true } : null;
     }
+    case 'share-start':
+      if (s.share || !canCtl) return null;
+      s.share = { uid, name: me.name };
+      return {};
+    case 'share-stop':
+      if (!s.share || (s.share.uid !== uid && s.hostId !== uid)) return null;
+      s.share = null;
+      return {};
     case 'lock':
       if (s.hostId !== uid) return null;
       s.locked = !!a.value;

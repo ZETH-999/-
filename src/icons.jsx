@@ -33,5 +33,6 @@ export const Icon = {
   film: make(<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M8 4v16M16 4v16M3 9h5M3 15h5M16 9h5M16 15h5" /></>),
   sync: make(<path d="M20 7h-5V2M4 17h5v5M20 7a8 8 0 00-14-2M4 17a8 8 0 0014 2" />),
   shield: make(<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />),
+  screen: make(<><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></>),
   pen: make(<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3" />),
 };

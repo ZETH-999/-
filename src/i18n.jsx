@@ -92,6 +92,9 @@ const D = {
       speed: 'Speed', fullscreen: 'Fullscreen', mute: 'Mute', unmute: 'Unmute', play: 'Play', pause: 'Pause', next: 'Next', prev: 'Previous',
       readonly: 'Only the host can control playback in this room.', playing: 'Now playing', react: 'React',
       edit: 'Change name',
+      share: 'Share screen', stopShare: 'Stop sharing', sharing: 'is sharing their screen', yourShare: 'You are sharing your screen',
+      connecting: 'Connecting to the screen…', shareFail: 'Could not connect to the shared screen.', retry: 'Try again',
+      shareHint: 'Tip: share a Chrome tab and tick “Share tab audio” to include sound.',
     },
   },
   ar: {
@@ -184,6 +187,9 @@ const D = {
       speed: 'السرعة', fullscreen: 'ملء الشاشة', mute: 'كتم', unmute: 'إلغاء الكتم', play: 'تشغيل', pause: 'إيقاف مؤقت', next: 'التالي', prev: 'السابق',
       readonly: 'المضيف وحده يتحكم في التشغيل في هذه الغرفة.', playing: 'يعمل الآن', react: 'تفاعل',
       edit: 'تغيير الاسم',
+      share: 'شارك الشاشة', stopShare: 'إيقاف المشاركة', sharing: 'يشارك شاشته', yourShare: 'أنت تشارك شاشتك',
+      connecting: 'جارٍ الاتصال بالشاشة…', shareFail: 'تعذّر الاتصال بالشاشة المشتركة.', retry: 'حاول مجدداً',
+      shareHint: 'نصيحة: شارك تبويب Chrome وفعّل «مشاركة صوت التبويب» ليصل الصوت.',
     },
   },
 };

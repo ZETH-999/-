@@ -4,6 +4,8 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import { apply, createRoom, LIMITS } from './src/core.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
@@ -54,11 +56,21 @@ function run(r, cid, action) {
   return true;
 }
 
-function rateOk(cid) {
+function rateOk(cid, limit = 30) {
   const now = Date.now();
-  let b = buckets.get(cid);
-  if (!b || b.resetAt < now) { b = { n: 0, resetAt: now + 5000 }; buckets.set(cid, b); }
-  return ++b.n <= 30;
+  const key = `${cid}:${limit}`;
+  let b = buckets.get(key);
+  if (!b || b.resetAt < now) { b = { n: 0, resetAt: now + 5000 }; buckets.set(key, b); }
+  return ++b.n <= limit;
+}
+
+// Screen-share setup messages go to ONE person only (never broadcast to the room).
+function relay(r, cid, a) {
+  if (!r.s.users[cid] || !r.s.users[a.to] || a.to === cid) return false;
+  if (JSON.stringify(a.data ?? null).length > 16000) return false;
+  const frame = `event: fx\ndata: ${JSON.stringify({ type: 'signal', from: cid, to: a.to, data: a.data })}\n\n`;
+  for (const res of r.conns.get(a.to) || []) res.write(frame);
+  return true;
 }
 
 function openStream(req, res, r, cid, name) {
@@ -90,36 +102,63 @@ function openStream(req, res, r, cid, name) {
   });
 }
 
-async function readBody(req, limit = 4096) {
+async function readBody(req, limit = 24000) {
   let size = 0; const chunks = [];
   for await (const c of req) { size += c.length; if (size > limit) throw new Error('too large'); chunks.push(c); }
   return JSON.parse(Buffer.concat(chunks).toString() || '{}');
 }
 
+const TEXT = new Set(['.html', '.js', '.css', '.svg', '.json', '.webmanifest', '.txt']);
+const fileCache = new Map(); // path -> { mtime, data, br, gz, etag }
+
+// Files are read once, compressed once, and re-used until they change on disk.
+async function load(full, ext) {
+  const st = await fs.stat(full);
+  const hit = fileCache.get(full);
+  if (hit && hit.mtime === st.mtimeMs) return hit;
+  const data = await fs.readFile(full);
+  const entry = {
+    mtime: st.mtimeMs, data,
+    etag: `"${crypto.createHash('sha1').update(data).digest('base64url').slice(0, 20)}"`,
+    br: TEXT.has(ext) ? zlib.brotliCompressSync(data) : null,
+    gz: TEXT.has(ext) ? zlib.gzipSync(data, { level: 9 }) : null,
+  };
+  if (data.length < 4 * 1024 * 1024) fileCache.set(full, entry); // big media is not kept in memory
+  return entry;
+}
+
 async function serveStatic(req, res, pathname) {
-  let file = pathname === '/' || pathname.startsWith('/r/') ? '/index.html' : pathname;
+  const file = pathname === '/' || pathname.startsWith('/r/') ? '/index.html' : pathname;
   const full = path.normalize(path.join(ROOT, decodeURIComponent(file)));
   if (!full.startsWith(ROOT)) return send(res, 403, 'Forbidden', 'text/plain');
   try {
-    const data = await fs.readFile(full);
     const ext = path.extname(full);
+    const f = await load(full, ext);
     const headers = {
       'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
+      // Code is revalidated (cheap 304) so a new deploy shows up at once; images are cached for a week.
+      'Cache-Control': ['.html', '.js', '.css', '.webmanifest'].includes(ext) ? 'no-cache' : 'public, max-age=604800',
+      ETag: f.etag, Vary: 'Accept-Encoding',
       'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Accept-Ranges': 'bytes',
     };
+    if (req.headers['if-none-match'] === f.etag) { res.writeHead(304, headers); return res.end(); }
     // Byte ranges: needed so <video>/<audio> can seek (Safari insists on it).
     const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    const data = f.data;
     if (range) {
-      let start = range[1] === '' ? Math.max(0, data.length - +range[2]) : +range[1];
-      let end = range[1] === '' || range[2] === '' ? data.length - 1 : Math.min(+range[2], data.length - 1);
+      const start = range[1] === '' ? Math.max(0, data.length - +range[2]) : +range[1];
+      const end = range[1] === '' || range[2] === '' ? data.length - 1 : Math.min(+range[2], data.length - 1);
       if (start > end || start >= data.length) { res.writeHead(416, { 'Content-Range': `bytes */${data.length}` }); return res.end(); }
       res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${data.length}`, 'Content-Length': end - start + 1 });
       return res.end(data.subarray(start, end + 1));
     }
-    res.writeHead(200, { ...headers, 'Content-Length': data.length });
-    res.end(data);
+    const accept = req.headers['accept-encoding'] || '';
+    let body = data;
+    if (f.br && /\bbr\b/.test(accept)) { body = f.br; headers['Content-Encoding'] = 'br'; }
+    else if (f.gz && /\bgzip\b/.test(accept)) { body = f.gz; headers['Content-Encoding'] = 'gzip'; }
+    res.writeHead(200, { ...headers, 'Content-Length': body.length });
+    res.end(req.method === 'HEAD' ? undefined : body);
   } catch {
     send(res, 404, 'Not found', 'text/plain');
   }
@@ -154,6 +193,10 @@ const server = http.createServer(async (req, res) => {
         const { cid, a } = await readBody(req);
         const r = rooms.get(id);
         if (!r || !CID_RE.test(cid || '') || !r.s.users[cid]) return send(res, 404, { error: 'not in room' });
+        if (a?.type === 'signal') {
+          if (!rateOk(cid, 400)) return send(res, 429, { error: 'slow down' });
+          return send(res, 200, { ok: relay(r, cid, a) });
+        }
         if (!rateOk(cid)) return send(res, 429, { error: 'slow down' });
         return send(res, 200, { ok: run(r, cid, a) });
       }
@@ -170,7 +213,7 @@ const server = http.createServer(async (req, res) => {
 setInterval(() => {
   const cutoff = Date.now() - 60 * 60 * 1000;
   for (const [id, r] of rooms) if (r.conns.size === 0 && r.lastActive < cutoff) rooms.delete(id);
-  for (const [cid, b] of buckets) if (b.resetAt < Date.now()) buckets.delete(cid);
+  for (const [key, b] of buckets) if (b.resetAt < Date.now()) buckets.delete(key);
 }, 5 * 60 * 1000).unref();
 
 server.listen(PORT, () => console.log(`Waqt Alared running → http://localhost:${PORT}  (max ${LIMITS.users} people per room)`));

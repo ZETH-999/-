@@ -21,5 +21,8 @@ Needs Node 18+. The built site is already in `public/`. Friends on the same Wi-F
 ## Put it online
 Netlify cannot run this server (it needs a long-lived connection). Deploy the folder to Render, Railway or Fly.io as a Node web service with start command `node server.js`. It uses `PORT` automatically.
 
+## Screen sharing
+Anyone can press **Share screen** in a room (desktop browsers). The sharer's browser sends the screen straight to each viewer (WebRTC); the server only relays the connection setup. `src/screenshare.js` has the logic, `src/ScreenStage.jsx` the viewer screen. For viewers on strict networks, add a TURN server via `window.WAQT_ICE` (see the top of `screenshare.js`).
+
 ## Limits
-Netflix/Disney+ cannot be embedded. Rooms live in memory (gone on restart, or after 1 h empty). No webcam/voice yet.
+Netflix/Disney+ cannot be embedded. Rooms live in memory (gone on restart, or after 1 h empty). Screen sharing works well for about 3–6 viewers, shows black for Netflix/Disney+ (DRM), and needs a Chrome/Edge tab share for sound. No webcam/voice yet.
