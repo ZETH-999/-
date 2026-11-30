@@ -32,6 +32,7 @@ export async function connect(roomId, cid, name, handlers) {
 }
 
 function liveTransport(roomId, cid, name, { onState, onFx, onStatus }) {
+  let chain = Promise.resolve();
   const es = new EventSource(`/api/rooms/${roomId}/events?cid=${encodeURIComponent(cid)}&name=${encodeURIComponent(name)}`);
   es.addEventListener('open', () => onStatus('live'));
   es.addEventListener('error', () => onStatus('reconnecting'));
@@ -40,9 +41,14 @@ function liveTransport(roomId, cid, name, { onState, onFx, onStatus }) {
   es.addEventListener('fx', (e) => onFx(JSON.parse(e.data)));
   return {
     mode: 'live',
-    send: (a) => fetch(`/api/rooms/${roomId}/act`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cid, a }), keepalive: true,
-    }).catch(() => {}),
+    // Setup messages (offer, answer, ICE) are sent one after another so they arrive in order.
+    send: (a) => {
+      const post = () => fetch(`/api/rooms/${roomId}/act`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cid, a }), keepalive: a.type !== 'signal',
+      }).catch(() => {});
+      if (a.type !== 'signal') return post();
+      return (chain = chain.then(post));
+    },
     close: () => { es.close(); },
     leave: () => { try { navigator.sendBeacon?.(`/api/rooms/${roomId}/act`, new Blob([JSON.stringify({ cid, a: { type: 'leave' } })], { type: 'application/json' })); } catch { /* ignore */ } },
   };

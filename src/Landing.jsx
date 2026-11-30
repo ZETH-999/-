@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from './icons.jsx';
 import { useLang } from './i18n.jsx';
 import { createRoomId } from './transport.js';
+import MadeBy from './Footer.jsx';
 
 // Fade/slide elements in as they scroll into view.
 function Reveal({ children, className = '', delay = 0, as: Tag = 'div' }) {
@@ -207,6 +208,7 @@ export default function Landing({ go }) {
         <img src="/icons/logo-full.png" alt={t.brand} width="120" />
         <p>{t.footer.made}</p>
         <small>© {new Date().getFullYear()} {t.footer.rights}</small>
+        <MadeBy />
       </footer>
     </div>
   );

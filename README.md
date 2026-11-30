@@ -33,4 +33,10 @@ Direct connections fail on many mobile/home networks. Add a TURN server by setti
 The site picks them up from `/api/ice` automatically.
 
 ## Limits
-Netflix/Disney+ cannot be embedded. Rooms live in memory (gone on restart, or after 1 h empty). Screen sharing works well for about 3–6 viewers, shows black for Netflix/Disney+ (DRM), and needs a Chrome/Edge tab share for sound. No webcam/voice yet.
+Netflix/Disney+ cannot be embedded. Rooms live in memory (gone on restart, or after 1 h empty). Screen sharing works well for about 3–6 viewers, shows black for Netflix/Disney+ (DRM), and needs a Chrome/Edge tab share for sound.
+
+## Font & footer
+The whole site uses **Tajawal** (Google Fonts link in `public/index.html`; self-host files in `public/fonts/` for offline use). Every page ends with «صنع بحب من قبل احمد» (`src/Footer.jsx`).
+
+## Voice & screen share need HTTPS
+Browsers only allow microphone and screen capture on `https://` or `http://localhost`. Over plain `http://192.168.x.x` the site shows a clear message instead.

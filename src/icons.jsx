@@ -34,5 +34,8 @@ export const Icon = {
   sync: make(<path d="M20 7h-5V2M4 17h5v5M20 7a8 8 0 00-14-2M4 17a8 8 0 0014 2" />),
   shield: make(<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />),
   screen: make(<><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></>),
+  mic: make(<><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></>),
+  micoff: make(<><path d="M9 9v2a3 3 0 005 2M15 9V6a3 3 0 00-5.6-1.5M5 11a7 7 0 0011 5M12 18v3M4 4l16 16" /></>),
+  gear: make(<><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></>),
   pen: make(<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3" />),
 };

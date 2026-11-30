@@ -2,8 +2,8 @@
 import { build, context } from 'esbuild';
 
 const opts = {
-  entryPoints: { app: 'src/main.jsx' }, bundle: true, splitting: true, minify: true, sourcemap: false,
-  outdir: 'public', entryNames: '[name]', chunkNames: 'assets/[name]-[hash]', format: 'esm', target: ['es2020'], jsx: 'automatic',
+  entryPoints: ['src/main.jsx'], bundle: true, minify: true, sourcemap: false,
+  outfile: 'public/app.js', format: 'iife', target: ['es2020'], jsx: 'automatic',
   define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'info',
 };
 

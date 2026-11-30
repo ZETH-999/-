@@ -5,6 +5,8 @@ import { Icon } from './icons.jsx';
 import { store, useLang } from './i18n.jsx';
 import Player from './Player.jsx';
 import ScreenStage from './ScreenStage.jsx';
+import MadeBy from './Footer.jsx';
+import { useVoice, VoiceDock } from './VoiceDock.jsx';
 import { ShareManager, canShare } from './screenshare.js';
 
 const EMOJIS = ['🔥', '😂', '❤️', '👏', '😮', '😢', '🍿', '👍'];
@@ -51,8 +53,11 @@ export default function Room({ id, go }) {
   const [floaters, setFloaters] = useState([]);
   const tr = useRef(null);
   const mgr = useRef(null);
+  const voiceHandle = useRef(null);
   const [remote, setRemote] = useState(null);
   const [localStream, setLocalStream] = useState(null);
+  const [conn, setConn] = useState('new');
+  const [relay, setRelay] = useState(null);
   const offsets = useRef([0]);
   const serverNow = useCallback(() => Date.now() + Math.max(...offsets.current), []);
   const act = useCallback((a) => tr.current?.send(a), []);
@@ -62,11 +67,11 @@ export default function Room({ id, go }) {
     let dead = false;
     mgr.current = new ShareManager({
       send: (a) => tr.current?.send(a),
-      onRemote: setRemote, onLocal: setLocalStream,
+      onRemote: setRemote, onLocal: setLocalStream, onState: setConn, onInfo: (i) => setRelay(i.relay),
       onEnded: () => tr.current?.send({ type: 'share-stop' }),
     });
     const onFx = (fx) => {
-      if (fx.type === 'signal') { mgr.current?.handle(fx); return; }
+      if (fx.type === 'signal') { if (fx.data?.ch === 'voice') voiceHandle.current?.(fx); else mgr.current?.handle(fx); return; }
       if (fx.type !== 'react') return;
       const f = { id: Math.random(), emoji: fx.emoji, name: fx.name, x: 8 + Math.random() * 78 };
       setFloaters((l) => [...l.slice(-30), f]);
@@ -107,11 +112,13 @@ export default function Room({ id, go }) {
   const startShare = async () => {
     try { await mgr.current.startCapture(); tr.current?.send({ type: 'share-start' }); } catch { /* cancelled by the user */ }
   };
+  const voice = useVoice({ room, cid, send: act, entered });
+  voiceHandle.current = voice.handle;
 
   // ---------- gate: pick a name first (also gives the browser the click it needs to play sound) ----------
   if (!entered) {
     return (
-      <div className="gate">
+      <div className="gate-page"><div className="gate">
         <form className="gate-card" onSubmit={enter}>
           <img src="/icons/mark.png" alt="" width="64" height="64" />
           <h1>{t.join.title}</h1>
@@ -122,13 +129,13 @@ export default function Room({ id, go }) {
           <span className="code-chip">{r.code} · {id.toUpperCase()}</span>
           <button type="button" className="lang-btn plain" onClick={toggleLang}><Icon.globe size={16} /> {lang === 'en' ? 'عربي' : 'EN'}</button>
         </form>
-      </div>
+      </div><MadeBy /></div>
     );
   }
   if (status === 'full') {
-    return <div className="gate"><div className="gate-card"><h1>{t.join.full}</h1><button className="btn primary" onClick={() => go('/')}>{t.brand}</button></div></div>;
+    return <div className="gate-page"><div className="gate"><div className="gate-card"><h1>{t.join.full}</h1><button className="btn primary" onClick={() => go('/')}>{t.brand}</button></div></div><MadeBy /></div>;
   }
-  if (!room) return <div className="gate"><span className="spinner big" /></div>;
+  if (!room) return <div className="gate-page"><div className="gate"><span className="spinner big" /></div><MadeBy /></div>;
 
   const me = room.users[cid];
   const isHost = room.hostId === cid;
@@ -172,7 +179,7 @@ export default function Room({ id, go }) {
       <div className="room-grid">
         <section className="room-main">
           {room.share ? (
-            <ScreenStage share={room.share} isMine={room.share.uid === cid} stream={room.share.uid === cid ? localStream : remote} t={t}
+            <ScreenStage share={room.share} isMine={room.share.uid === cid} stream={room.share.uid === cid ? localStream : remote} conn={conn} relay={relay} duck={voice.duck} t={t}
               canStop={room.share.uid === cid || isHost}
               onStop={() => { if (room.share.uid === cid) mgr.current?.stopCapture(); act({ type: 'share-stop' }); }}
               onRetry={() => mgr.current?.watch(room.share.uid, true)}>
@@ -181,13 +188,14 @@ export default function Room({ id, go }) {
               </div>
             </ScreenStage>
           ) : (
-            <Player room={room} item={item} serverNow={serverNow} canControl={canControl} act={act}>
+            <Player room={room} item={item} serverNow={serverNow} canControl={canControl} act={act} duck={voice.duck}>
               <div className="floaters" aria-hidden="true">
               {floaters.map((f) => <span key={f.id} className="floater" style={{ insetInlineStart: `${f.x}%` }}>{f.emoji}<small>{f.name}</small></span>)}
             </div>
             </Player>
           )}
           {!canControl && <p className="readonly"><Icon.lock size={14} /> {r.readonly}</p>}
+          <VoiceDock v={voice} room={room} cid={cid} t={t} />
           <NowPlaying item={item} t={t} />
           <div className="react-row" role="group" aria-label={r.react}>
             {EMOJIS.map((e) => <button key={e} className="emoji" onClick={() => act({ type: 'react', emoji: e })}>{e}</button>)}
@@ -213,6 +221,7 @@ export default function Room({ id, go }) {
           </div>
         </aside>
       </div>
+      <MadeBy />
     </div>
   );
 }
