@@ -3,6 +3,7 @@
 //
 // Optional: for viewers behind strict networks add a TURN server, e.g.
 //   window.WAQT_ICE = [{ urls: 'turn:your.server:3478', username: '…', credential: '…' }]
+import { makePC } from './rtc.js';
 const ICE = () => [{ urls: 'stun:stun.l.google.com:19302' }, ...(window.WAQT_ICE || [])];
 
 export const canShare = () => !!navigator.mediaDevices?.getDisplayMedia && !/Android|iPhone|iPad/i.test(navigator.userAgent);
@@ -46,7 +47,7 @@ export class ShareManager {
   async offerTo(id) {
     this.closePeer(id);
     const servers = await this.ice();
-    const pc = new RTCPeerConnection({ iceServers: servers });
+    const pc = makePC(servers);
     this.peers.set(id, { pc, queue: [] });
     this.local.getTracks().forEach((t) => pc.addTrack(t, this.local));
     pc.onicecandidate = (e) => { if (e.candidate) this.signal(id, { k: 'ice', c: e.candidate }); };
@@ -89,7 +90,7 @@ export class ShareManager {
     this.early.delete(from);
     this.closePeer(from);
     const servers = await this.ice();
-    const pc = new RTCPeerConnection({ iceServers: servers });
+    const pc = makePC(servers);
     const entry = { pc, queue: [...early, ...(this.early.get(from) || [])] };
     this.early.delete(from);
     this.peers.set(from, entry);
@@ -129,7 +130,7 @@ export class ShareManager {
         if (p.pc.remoteDescription) await p.pc.addIceCandidate(data.c).catch(() => {});
         else p.queue.push(data.c);
       }
-    } catch { /* a failed handshake simply shows the "try again" button */ }
+    } catch (e) { console.error('[waqt] screen share handshake failed:', e); this.onState?.('error'); }
   }
 
   closePeer(id) { const p = this.peers.get(id); if (p) { try { p.pc.close(); } catch { /* ignore */ } this.peers.delete(id); } }

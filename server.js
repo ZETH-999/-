@@ -14,6 +14,19 @@ const MAX_ROOMS = 2000;
 const ID_RE = /^[a-z0-9]{4,16}$/;
 const CID_RE = /^[\w-]{6,40}$/;
 
+// TURN settings from the environment: tolerant of quotes, spaces, new lines and missing "turn:" prefixes.
+const env = (k) => (process.env[k] || '').trim().replace(/^["']|["']$/g, '').trim();
+const TURN = (() => {
+  const urls = env('TURN_URLS').split(/[,\s]+/).map((u) => u.replace(/^["']|["']$/g, '')).filter(Boolean)
+    .map((u) => (/^(turns?|stuns?):/i.test(u) ? u : `turn:${u}`));
+  const username = env('TURN_USERNAME'), credential = env('TURN_CREDENTIAL');
+  if (urls.length && (!username || !credential)) {
+    console.warn('TURN_URLS is set but TURN_USERNAME / TURN_CREDENTIAL is missing: TURN is disabled (browsers reject a TURN server without them).');
+    return { urls: [], username: '', credential: '' };
+  }
+  return { urls, username, credential };
+})();
+
 const rooms = new Map(); // id -> { s, conns: Map<cid, Set<res>>, timers: Map<cid, Timeout>, lastActive }
 const buckets = new Map(); // cid -> { n, resetAt } (simple rate limit)
 
@@ -171,9 +184,8 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/ice') {
       // Set TURN_URLS (comma separated), TURN_USERNAME and TURN_CREDENTIAL on the host to enable the relay.
       const iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
-      const urls = (process.env.TURN_URLS || '').split(',').map((u) => u.trim()).filter(Boolean);
-      if (urls.length) iceServers.push({ urls, username: process.env.TURN_USERNAME || '', credential: process.env.TURN_CREDENTIAL || '' });
-      return send(res, 200, { iceServers, relay: urls.length > 0 });
+      if (TURN.urls.length) iceServers.push({ urls: TURN.urls, username: TURN.username, credential: TURN.credential });
+      return send(res, 200, { iceServers, relay: TURN.urls.length > 0 });
     }
     if (p === '/api/health') return send(res, 200, { ok: true, rooms: rooms.size });
 
@@ -223,4 +235,4 @@ setInterval(() => {
   for (const [key, b] of buckets) if (b.resetAt < Date.now()) buckets.delete(key);
 }, 5 * 60 * 1000).unref();
 
-server.listen(PORT, () => console.log(`Waqt Alared running → http://localhost:${PORT}  (max ${LIMITS.users} people per room)`));
+server.listen(PORT, () => console.log(`Waqt Alared running → http://localhost:${PORT}  (max ${LIMITS.users} people per room) · TURN: ${TURN.urls.length ? TURN.urls.join(' ') : 'off'}`));

@@ -5,6 +5,7 @@
 //  - mic uses echo cancellation, noise suppression and auto gain; audio is capped at 32 kbps per peer
 
 const FALLBACK_ICE = [{ urls: 'stun:stun.l.google.com:19302' }];
+import { makePC } from './rtc.js';
 let icePromise;
 const getIce = () => (icePromise ||= fetch('/api/ice').then((r) => r.json())
   .then((j) => [...j.iceServers, ...(window.WAQT_ICE || [])]).catch(() => FALLBACK_ICE));
@@ -129,7 +130,7 @@ export class VoiceManager {
   }
 
   async makePc(id, entry) {
-    const pc = new RTCPeerConnection({ iceServers: await getIce() });
+    const pc = makePC(await getIce());
     entry.pc = pc;
     pc.onicecandidate = (e) => { if (e.candidate) this.signal(id, { k: 'ice', c: e.candidate }); };
     pc.ontrack = (e) => this.attach(id, e.streams[0]);
@@ -194,7 +195,7 @@ export class VoiceManager {
         if (p.pc.remoteDescription) await p.pc.addIceCandidate(data.c).catch(() => {});
         else p.queue.push(data.c);
       }
-    } catch { /* a failed handshake is retried by the connection state handler */ }
+    } catch (e) { console.error('[waqt] voice handshake failed:', e); }
   }
 
   // ---------- playing other people ----------
